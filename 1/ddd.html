@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vietnamese Boat People in Hong Kong | SCMP Style Infographic</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Merriweather:wght@400;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Roboto', system-ui, sans-serif;
+      background: #121826;
+      color: #e0e6f0;
+      line-height: 1.8;
+      overflow-x: hidden;
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      background: rgba(18,24,38,0.95);
+      padding: 18px 50px;
+      z-index: 999;
+      border-bottom: 1px solid #2a3447;
+      text-align: center;
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+    }
+
+    /* Hero Section with Animation */
+    .hero {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 30px;
+      margin-top: 60px;
+      position: relative;
+      background: linear-gradient(rgba(18,24,38,0.85), rgba(18,24,38,0.95)),
+                  url('https://upload.wikimedia.org/wikipedia/commons/9/9f/Vietnamese_boat_people.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    .hero h1 {
+      font-family: 'Merriweather', serif;
+      font-size: 2.5rem;
+      color: #ffffff;
+      margin-bottom: 18px;
+      animation: fadeIn 1.5s ease forwards;
+    }
+
+    .hero .quote {
+      font-size: 1.25rem;
+      color: #d4af37;
+      font-style: italic;
+      margin-bottom: 30px;
+      animation: fadeIn 1.5s 0.4s ease forwards;
+      opacity: 0;
+      max-width: 700px;
+    }
+
+    .hero p {
+      font-size: 1.3rem;
+      color: #b0c4de;
+      max-width: 800px;
+      animation: fadeIn 1.5s 0.8s ease forwards;
+      opacity: 0;
+    }
+
+    .hero-stats {
+      margin-top: 40px;
+      display: flex;
+      gap: 50px;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeIn 1.5s 1.2s ease forwards;
+      opacity: 0;
+    }
+    .hero-stat .num {
+      font-size: 2.8rem;
+      font-weight: bold;
+      color: #d4af37;
+    }
+
+    .route-line {
+      width: 280px;
+      height: 2px;
+      background: linear-gradient(to right, #d4af37 50%, transparent 50%);
+      background-size: 200% 100%;
+      margin: 30px auto 0;
+      animation: routeAnimation 2.5s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+    @keyframes routeAnimation {
+      to { background-position: -100% 0; }
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px 25px;
+    }
+
+    .section {
+      margin: 100px 0;
+      opacity: 0;
+      transform: translateY(60px);
+      transition: all 1s ease;
+    }
+
+    .section.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .section h2 {
+      font-family: 'Merriweather', serif;
+      font-size: 2.2rem;
+      color: #d4af37;
+      margin-bottom: 30px;
+      padding-left: 20px;
+      border-left: 4px solid #d4af37;
+    }
+
+    .sticky-section {
+      position: relative;
+      margin: 60px 0;
+    }
+
+    .sticky-map {
+      position: sticky;
+      top: 100px;
+      width: 100%;
+      height: 520px;
+      background: #1a2336;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      z-index: 1;
+    }
+
+    #interactive-map {
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-header {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .legend {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(15, 23, 42, 0.95);
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      z-index: 1000;
+      border: 1px solid #f59e0b;
+      font-size: 14px;
+      color: #e2e8f0;
+    }
+
+    .scroll-text {
+      position: relative;
+      z-index: 2;
+      background: #121826;
+      padding: 40px 30px;
+      margin-top: 50px;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      line-height: 2.2;
+    }
+
+    /* Chart Animations */
+    .chart-box {
+      background: #1a2336;
+      padding: 30px;
+      border-radius: 8px;
+      margin: 30px 0;
+    }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      height: 250px;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .bar {
+      flex: 1;
+      background: #d4af37;
+      border-radius: 4px 4px 0 0;
+      position: relative;
+      animation: grow 1.8s ease-out forwards;
+      opacity: 0;
+    }
+    .bar::after {
+      content: attr(data-year);
+      position: absolute;
+      bottom: -25px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: #a0b0c0;
+    }
+    .bar::before {
+      content: attr(data-num);
+      position: absolute;
+      top: -25px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: #fff;
+      font-weight: bold;
+    }
+    @keyframes grow { 
+      to { 
+        height: var(--height); 
+        opacity: 1; 
+      } 
+    }
+
+    .half-chart {
+      width: 180px;
+      height: 90px;
+      border-radius: 100px 100px 0 0;
+      background: #2a3447;
+      position: relative;
+      margin: 20px auto;
+      overflow: hidden;
+    }
+    .half-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: #d4af37;
+      animation: halfFill 1.8s ease forwards;
+      height: 0;
+    }
+    @keyframes halfFill { 
+      to { height: var(--per); } 
+    }
+
+    .pie-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+      margin: 30px 0;
+    }
+    .pie-chart {
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: conic-gradient(#4a90e2 0% 56.25%, #50c878 56.25% 93.75%, #e26a5a 93.75% 100%);
+      position: relative;
+    }
+    .pie-chart::before {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      background: #1a2336;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .data-grid {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 30px;
+      margin: 40px 0;
+    }
+    .data-box {
+      background: #1a2336;
+      padding: 30px;
+      border-radius: 8px;
+      text-align: center;
+      min-width: 200px;
+    }
+    .data-box .num {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #d4af37;
+    }
+
+    .story {
+      background: #1a2336;
+      padding: 35px;
+      border-radius: 8px;
+      margin: 30px 0;
+      border-left: 4px solid #d4af37;
+    }
+
+    .compare {
+      display: flex;
+      gap: 30px;
+      margin: 50px 0;
+      flex-wrap: wrap;
+    }
+    .compare-box {
+      flex: 1;
+      min-width: 300px;
+      background: #1a2336;
+      padding: 30px;
+      border-radius: 8px;
+    }
+
+    /* ==================== 天平樣式（從 Untitled-1 移植） ==================== */
+    .fulcrum-triangle {
+      width: 0; height: 0;
+      border-left: 60px solid transparent;
+      border-right: 60px solid transparent;
+      border-bottom: 120px solid #334155;
+      position: relative;
+    }
+    .fulcrum-triangle::after {
+      content: ''; position: absolute; top: 10px; left: -10px;
+      width: 20px; height: 20px; background-color: #94a3b8; border-radius: 50%;
+    }
+    .smooth-tilt { transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    .balance-container {
+      background: #1a2336;
+      border-radius: 12px;
+      padding: 10px 20px 80px;
+      margin: 30px 0;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    @media (max-width: 768px) {
+      .hero h1 { font-size: 2.4rem; }
+      .sticky-map { height: 380px; }
+    }
+  </style>
+</head>
+<body>
+  <header>VIETNAMESE BOAT PEOPLE IN HONG KONG | HUMANITARIAN HISTORY</header>
+
+  <!-- Hero Section -->
+  <div class="hero">
+    <h1>Held but Not Home: The path to integration for Vietnamese boat people and today’s asylum seekers in Hong Kong</h1>
+    <div class="quote">They came by broken boats, and found a new life in Hong Kong.</div>
+    <p>A Historical Record of Survival, Integration and Humanitarian Legacy (1970s–)</p>
+    
+    <div class="route-line"></div>
+
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="num">200,000+</div>
+        <div>Refugees Arrived</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num">25</div>
+        <div>Years of History</div>
+      </div>
+    </div>
+  </div>
+  <div class="photo-section my-12">
+      <img src="p1.jpg" 
+           alt="Vietnamese boat people in a refugee camp in Hong Kong" 
+           class="w-full max-w-4xl mx-auto rounded-xl shadow-2xl">
+      <p class="text-center text-sm text-gray-400 mt-4">
+        Vietnamese refugees in a camp in Hong Kong, 1970s–1980s. 
+        Photo: Our China Story
+      </p>
+    </div>
+     <div class="max-w-5xl mx-auto px-6 md:px-8 leading-relaxed">
+        
+        <p class="text-lg mb-9">
+          <strong>By Liu Dake, Li Ka Yu, Yau Ka Ming, Julius Maximilian Buhl</strong>
+        </p>
+
+        <p class="text-lg leading-relaxed mb-8">
+          Half a century ago, Hong Kong became an unlikely lifeline for hundreds of thousands of Vietnamese “boat people” fleeing the fall of Saigon. Between 1975 and 2000, more than 213,000 Vietnamese refugees crossed the South China Sea in overcrowded, often unseaworthy vessels, seeking safety in this then-British colony. It was one of the largest single refugee movements in modern history.
+        </p>
+
+        <p class="text-lg leading-relaxed">
+          Many of those who arrived eventually stayed. They opened restaurants, worked in factories and markets, married, raised children and sent them to local schools. Over time, they wove themselves into the fabric of Hong Kong society. Today, the city continues to serve as a refuge — though a far more complicated one — for asylum seekers from around the world.
+        </p>
+
+      </div>
+    </section>
+    <!-- Interactive Map Section -->
+    <section class="section">
+      <h2>Journey: Vietnam to Hong Kong</h2>
+      <div class="sticky-section">
+        <div class="sticky-map">
+          <div class="map-header">Interactive Route Map • 1975–1997</div>
+          <div id="interactive-map"></div>
+          
+          <div class="legend">
+            <div style="font-weight: 700; margin-bottom: 10px; color: #f59e0b;">Route Legend</div>
+            <div style="display:flex; align-items:center; margin:6px 0;">
+              <div style="width:30px;height:4px;background:#f59e0b;margin-right:10px;"></div>
+              <span>Main Route (1978–1982 Peak)</span>
+            </div>
+            <div style="display:flex; align-items:center; margin:6px 0;">
+              <div style="width:30px;height:4px;background:#3b82f6;margin-right:10px;"></div>
+              <span>Secondary Route (1979–1985)</span>
+            </div>
+            <div style="display:flex; align-items:center; margin:6px 0;">
+              <div style="width:30px;height:4px;background:#ec4899;margin-right:10px;"></div>
+              <span>Central Departure Route (1983–1989)</span>
+            </div>
+            <div style="margin-top:12px; font-size:12px; border-top:1px dashed #64748b; padding-top:8px;">
+              🟠 Departure Ports from Vietnam　🔴 Arrival in Hong Kong
+            </div>
+          </div>
+        </div>
+
+        <div class="scroll-text">
+          <strong>The Dangerous Voyage Across the South China Sea</strong><br><br>
+          1. Departed mainly from Vung Tau, Ho Chi Minh City coast, and Da Nang<br><br>
+          2. Crossed the dangerous South China Sea (7–20 days)<br><br>
+          3. Arrived in Hong Kong waters seeking safety<br><br>
+          4. Detained in refugee camps (Whitehead, Hei Ling Chau, Peng Chau, Stanley)<br><br>
+          5. Underwent screening and resettlement process
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <h2>Hong Kong Arrival Area: Major Refugee Camps</h2>
+      
+      <div class="sticky-map" style="height: 580px;">
+        <div id="hk-camps-map" style="width:100%; height:100%;"></div>
+      </div>
+
+      <p class="text-center text-sm text-gray-400 mt-4">
+        Major Vietnamese boat people camps in Hong Kong. Click on markers for details.
+      </p>
+    </section>
+    <section class="section">
+      <div class="max-w-5xl mx-auto px-6 md:px-8 leading-relaxed">
+      <h2>The Exodus</h2>
+      
+      <p class="text-lg leading-relaxed mb-6">
+        The mass departure of Vietnamese boat people was triggered by the communist victory in 1975. In the years that followed, political purges, property seizures, forced labor and re-education camps — particularly targeting ethnic Chinese Vietnamese — drove tens of thousands to risk their lives at sea.
+      </p>
+
+      <p class="text-lg leading-relaxed mb-6">
+        Hong Kong, invoking principles of international humanitarianism, adopted what became known as the “First Port of Asylum” policy. The territory received its first major wave in the late 1970s. In 1979 alone, nearly 69,000 arrivals were recorded, a single-year peak. Further surges came in 1988 (more than 18,000) and 1989 (more than 34,000).
+      </p>
+
+      <p class="text-lg leading-relaxed">
+        At first, the authorities housed refugees in open camps and worked with the United Nations High Commissioner for Refugees to facilitate resettlement to third countries. By the end of the period, roughly 143,000 Vietnamese had been relocated to the United States, Canada, Australia and elsewhere.
+      </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Arrival Numbers (1975–1990)</h2>
+      <div class="chart-box">
+        <h3 style="margin-bottom:20px;">Sources: UNHCR, Hong Kong Government Archives, Hong Kong Legislative Council records, The New York Times.</h3>
+        <div class="bar-chart">
+          <div class="bar" style="--height:8%" data-year="1975" data-num="3,743"></div>
+          <div class="bar" style="--height:6%" data-year="1978" data-num="2,700"></div>
+          <div class="bar" style="--height:68%" data-year="1979" data-num="68,700"></div>
+          <div class="bar" style="--height:54%" data-year="1982" data-num="42,100"></div>
+          <div class="bar" style="--height:34%" data-year="1989" data-num="34,500"></div>
+          <div class="bar" style="--height:14%" data-year="1990" data-num="10,200"></div>
+        </div>
+      </div>
+    </section>
+        <!-- ==================== Life in the Camps ==================== -->
+    <section class="section">
+      <div class="max-w-5xl mx-auto px-6 md:px-8 leading-relaxed">
+      <h2>Life in the Camps</h2>
+      
+      <p class="text-lg leading-relaxed mb-8">
+        For some, the camps left behind surprisingly warm memories. Farah Dang was born in 1980 inside a refugee camp at the old Kai Tak airport. Her mother sold Vietnamese congee from a hawker stall within the camp grounds. “Even though we were in a confined space, I still made lots of friends,” Dang recalled in an interview with SCMP. “I was happy, and that place was like home.” When her family was eventually resettled in Britain, she left Hong Kong in tears.
+      </p>
+
+      <p class="text-lg leading-relaxed mb-8">
+        For others, the experience was far harsher. Hong Kong Nguyen, born in 1990 to parents who had arrived the previous year, spent her early childhood in the Whitehead detention center. She remembers endless queues for daily necessities and never having a bed of her own. Riots occasionally erupted in the overcrowded facilities. During one such disturbance, the six-year-old was separated from her parents and spent 12 days alone in a prison cell.
+      </p>
+
+      <p class="text-lg leading-relaxed mb-8">
+        As the numbers swelled and international resettlement quotas shrank, Hong Kong’s approach hardened. Closed camps were introduced in 1982. On June 16, 1988, the government implemented a formal screening process: new arrivals would no longer automatically be granted refugee status. The distinction between “genuine refugees” and “economic migrants” became official policy.
+      </p>
+
+      <p class="text-lg leading-relaxed mb-8">
+        By the early 1990s, voluntary repatriation programs were underway. Around 2000, the last refugee camps had closed. Many families were eventually sent back to Vietnam despite their protests. “I thought I had a deserving claim,” Nguyen’s father, Pham Nguyen, said. “I got married, I had children born there, but in the end I got nothing.”
+      </p>
+
+      <p class="text-lg leading-relaxed">
+        Still, Hong Kong did offer a limited pathway to local settlement. Several thousand refugees — particularly those who could not be resettled elsewhere or who had been born in the territory — were eventually granted residency, along with some of their children. It was a modest but meaningful acknowledgment of the human cost of decades of displacement.
+      </p>
+      </div>
+    </section>
+    <div class="photo-section my-8">
+      <img src="p2.jfif" 
+           alt="Daily Life of Vietnamese Refugees in the Camp" 
+           class="max-w-xl mx-auto rounded-xl shadow-2xl">
+      <p class="text-center text-sm text-gray-400 mt-4">
+        Daily Life of Vietnamese Refugees in the Camp. 
+        Photo: Christian Action
+      </p>
+    </div>
+    <!-- ==================== Life in the Camps 結束 ==================== -->
+    <section class="section">
+      <div class="max-w-5xl mx-auto px-6 md:px-8 leading-relaxed">
+      <h2>Today’s Asylum Seekers: Hong Kong’s Evolving Test of Refuge</h2>
+      
+      <p class="text-lg leading-relaxed mb-6">
+        Hong Kong’s approach to asylum today, however, operates under a markedly more restrictive framework. 
+        Since March 2014, non-refoulement claims have been assessed through the Unified Screening Mechanism (USM).
+      </p>
+
+      <p class="text-lg leading-relaxed mb-6">
+        Under the procedure, the Immigration Department assesses whether claimants face a genuine risk of persecution, 
+        torture or other serious harm if returned to their countries of origin, in line with the Convention Against Torture 
+        and international human rights standards.
+      </p>
+
+      <p class="text-lg leading-relaxed">
+        The process is rigorous and lengthy. Anyone who enters or remains in Hong Kong without authorization and applies 
+        for protection is referred to the department for screening. Even if a claim is upheld, the individual is not 
+        permitted to settle permanently in the city. Instead, the case is referred to the United Nations High Commissioner 
+        for Refugees for possible resettlement in a third country.
+      </p>
+      </div>
+    </section>
+    <div class="photo-section my-12">
+      <img src="p3.jpeg" 
+           alt="Processing Non-refoulement Claims under the USM" 
+           class="max-w-md mx-auto rounded-xl shadow-2xl">
+      <p class="text-center text-sm text-gray-400 mt-4">
+        Processing Non-refoulement Claims under the USM. 
+        Source: Hong Kong Immigration Department
+      </p>
+    </div>
+        <!-- ==================== USM 數據與個人故事 ==================== -->
+    <section class="section">
+      <div class="max-w-5xl mx-auto px-6 md:px-8 leading-relaxed">
+      <p class="text-lg leading-relaxed mb-8">
+        As of March 2026, out of 34,217 claims reviewed by the Immigration Department, only 384 — about 1 percent — were substantiated.
+      </p>
+      <p class="text-lg leading-relaxed mb-8">
+        For those caught in the system, the wait can stretch for years while they are barred from working. 
+        Racheal, a 37-year-old from Uganda who arrived in 2017 after years of moving between Kenya, South Africa, 
+        Thailand and Singapore, is struggling to provide evidence that she would face persecution back home for 
+        protesting against polygamy. “The Hong Kong government wants proof,” she said, “but how can I have that?” 
+        Unable to work while her claim is pending, she has slid into depression. “Financially, you can say we’re almost broke,” she said.
+      </p>
+
+      <p class="text-lg leading-relaxed mb-8">
+        Even for those whose claims succeed, life remains precarious. Sheuly, 32, from Bangladesh, was recognized 
+        as a refugee by the High Court after her husband’s political activities made her a target at home. 
+        Yet she cannot leave Hong Kong and receives only HK$1,200 a month in assistance. 
+        “That is not enough to cover the food expenses,” she said. Like many others, she and her children also face discrimination. 
+        “This place gives me security, sure,” she said. “But it’s not a dream come true. I really don’t want to be displaced anymore.”
+      </p>
+
+      <p class="text-lg leading-relaxed">
+        Many refugees, past and present, describe the same difficult path toward social acceptance. 
+        “Refugees have a low social status in Hong Kong,” said Dang. “The impression of them continues to be rather negative.”
+      </p>
+      </div>
+    </section>
+    <!-- ==================== 個人故事部分結束 ==================== -->
+    <!-- ==================== 插入的天平部分 ==================== -->
+    <section class="section">
+      <div class="max-w-5xl mx-auto px-6 md:px-8 leading-relaxed">
+      <h2 style="color:#d4af37;">Hands Reaching Through the Cracks</h2>
+      <p style="max-width:950px; margin:0 auto 30px; font-size:1.1rem; line-height:1.7;">
+        The journey of refugees from arrival in Hong Kong to social integration is filled with a balance of 
+        <span style="color:#ef4444; font-weight:500;">challenges</span> 
+        and 
+        <span style="color:#10b981; font-weight:500;">support</span>.<br>
+        <span style="color:#ef4444; font-weight:500;">Red blocks on the left</span> represent the major obstacles, 
+        while 
+        <span style="color:#10b981; font-weight:500;">green blocks on the right</span> 
+        represent the support and efforts from the community and authorities. 
+        Hover over the elements for details.
+      </p>
+      </div>
+
+      <div class="balance-container">
+        <div class="relative w-full max-w-4xl mx-auto h-[220px] flex flex-col items-center justify-end border-b-4 border-slate-600 pb-8" id="scale-container">
+          
+          <!-- 橫樑 -->
+          <div id="balance-beam" class="absolute bottom-[95px] w-[78%] h-5 bg-amber-700 rounded-full shadow-lg z-20 smooth-tilt origin-center flex justify-between items-center px-3">
+            <div class="w-3 h-3 bg-amber-900 rounded-full"></div>
+            <div class="w-4 h-4 bg-slate-300 rounded-full shadow-inner"></div>
+            <div class="w-3 h-3 bg-amber-900 rounded-full"></div>
+
+            <!-- 左側托盤（挑戰） -->
+            <div id="left-pan" class="absolute left-6 top-3 w-0 h-0 origin-top smooth-tilt z-10 flex justify-center">
+              <div class="relative w-[400px] flex flex-col items-center group cursor-pointer" id="left-trigger">
+                <svg width="280" height="115" class="absolute top-0 pointer-events-none">
+                  <line x1="140" y1="0" x2="20" y2="115" stroke="#94a3b8" stroke-width="3" />
+                  <line x1="140" y1="0" x2="260" y2="115" stroke="#94a3b8" stroke-width="3" />
+                  <line x1="140" y1="0" x2="140" y2="115" stroke="#94a3b8" stroke-width="3" />
+                </svg>
+                <div class="mt-[110px] w-[280px] min-h-[200px] bg-white/70 backdrop-blur-sm border-b-[12px] border-slate-600 rounded-b-[40px] shadow-2xl p-4 flex flex-wrap justify-center gap-3 items-end transition-all duration-300 group-hover:bg-red-900/30">
+                  
+                  <!-- 上方（全寬） -->
+                  <div class="weight-item bg-red-600 hover:bg-red-500 text-white font-medium px-4 py-2 rounded-lg shadow-md border-b-4 border-red-800 transform transition hover:-translate-y-1 w-full text-center min-h-[40px] flex items-center justify-center text-sm" 
+                       data-side="left" 
+                       data-title="Modern Challenges and Pressures" 
+                       data-desc="Modern asylum seekers face additional enormous pressures such as inability to work, rejection due to insufficient evidence, financial collapse, and depression.">
+                    Modern Challenges and Pressures
+                  </div>
+
+                  <!-- 中間兩個 ── 強制並列 -->
+                  <div class="weight-item bg-red-500 hover:bg-red-400 text-white font-medium px-4 py-2 rounded-lg shadow-md border-b-4 border-red-700 transform transition hover:-translate-y-1 w-[47%] text-center min-h-[40px] flex items-center justify-center text-sm flex-shrink-0" 
+                       data-side="left" 
+                       data-title="Powerlessness and Isolation" 
+                       data-desc="Discrimination, family separation, and the inability to utilize one's skills create a deep sense of powerlessness and isolation, showing that the path to integration remains full of barriers.">
+                    Powerlessness and Isolation
+                  </div>
+                  <div class="weight-item bg-red-500 hover:bg-red-400 text-white font-medium px-4 py-2 rounded-lg shadow-md border-b-4 border-red-700 transform transition hover:-translate-y-1 w-[47%] text-center min-h-[40px] flex items-center justify-center text-sm flex-shrink-0" 
+                       data-side="left" 
+                       data-title="Long-term Cultural Gap" 
+                       data-desc="Cultural differences, intergenerational conflicts, and social prejudices continue to exist, hindering long-term social integration.">
+                    Long-term Cultural Gap
+                  </div>
+
+                  <!-- 下方（全寬） -->
+                  <div class="weight-item bg-red-700 hover:bg-red-600 text-white font-medium px-4 py-2.5 rounded-lg shadow-md border-b-4 border-red-900 transform transition hover:-translate-y-1 w-full text-center min-h-[40px] flex items-center justify-center text-sm" 
+                       data-side="left" 
+                       data-title="Language Adaptation Challenges" 
+                       data-desc="Early boat people faced severe language barriers, racial prejudice, and unstable legal status.">
+                    Language Adaptation Challenges
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右側托盤（支持） -->
+            <div id="right-pan" class="absolute right-6 top-3 w-0 h-0 origin-top smooth-tilt z-10 flex justify-center">
+              <div class="relative w-[400px] flex flex-col items-center group cursor-pointer" id="right-trigger">
+                <svg width="280" height="115" class="absolute top-0 pointer-events-none">
+                  <line x1="140" y1="0" x2="20" y2="115" stroke="#94a3b8" stroke-width="3" />
+                  <line x1="140" y1="0" x2="260" y2="115" stroke="#94a3b8" stroke-width="3" />
+                  <line x1="140" y1="0" x2="140" y2="115" stroke="#94a3b8" stroke-width="3" />
+                </svg>
+                <div class="mt-[110px] w-[280px] min-h-[250px] bg-white/70 backdrop-blur-sm border-b-[12px] border-slate-600 rounded-b-[40px] shadow-2xl p-4 flex flex-wrap justify-center gap-3 items-end transition-all duration-300 group-hover:bg-emerald-900/30">
+                  
+                  <!-- 上方（全寬） -->
+                  <div class="weight-item bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-4 py-2 rounded-lg shadow-md border-b-4 border-emerald-800 transform transition hover:-translate-y-1 w-full text-center min-h-[48px] flex items-center justify-center text-sm" 
+                       data-side="right" 
+                       data-title="NGO Training and Counseling" 
+                       data-desc="Non-governmental organizations actively provide language classes, vocational training and psychological counseling to help them adapt to the environment.">
+                    NGO Training and Counseling
+                  </div>
+
+                  <!-- 中間兩個 ── 並列 -->
+                  <div class="weight-item bg-emerald-500 hover:bg-emerald-400 text-white font-medium px-4 py-2 rounded-lg shadow-md border-b-4 border-emerald-700 transform transition hover:-translate-y-1 w-[47%] text-center min-h-[48px] flex items-center justify-center text-sm flex-shrink-0" 
+                       data-side="right" 
+                       data-title="Social Welfare and Education" 
+                       data-desc="The government provides support through social welfare, educational opportunities and residency pathways, and community acceptance has gradually increased over time.">
+                    Social Welfare and Education
+                  </div>
+                  <div class="weight-item bg-teal-600 hover:bg-teal-500 text-white font-medium px-4 py-2 rounded-lg shadow-md border-b-4 border-teal-800 transform transition hover:-translate-y-1 w-[47%] text-center min-h-[48px] flex items-center justify-center text-sm flex-shrink-0" 
+                       data-side="right" 
+                       data-title="USM Screening Mechanism" 
+                       data-desc="For contemporary applicants, the Unified Screening Mechanism provides a unified asylum application review, although the process is slow and support remains limited.">
+                    USM Screening Mechanism
+                  </div>
+
+                  <!-- 下方（全寬） -->
+                  <div class="weight-item bg-emerald-700 hover:bg-emerald-600 text-white font-medium px-4 py-2.5 rounded-lg shadow-md border-b-4 border-emerald-900 transform transition hover:-translate-y-1 w-full text-center min-h-[48px] flex items-center justify-center text-sm" 
+                       data-side="right" 
+                       data-title="Comprehensive Assistance Service" 
+                       data-desc="The International Social Service Hong Kong Branch, commissioned by the Social Welfare Department, provides comprehensive assistance services to non-refoulement claimants.">
+                    Comprehensive Assistance Service
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 支點 -->
+          <div class="z-30 flex flex-col items-center">
+            <div class="fulcrum-triangle"></div>
+            <div class="w-48 h-6 bg-slate-800 rounded-t-xl shadow-lg border-b-4 border-slate-900"></div>
+            <div class="w-56 h-4 bg-slate-700 rounded-t-md shadow-md"></div>
+          </div>
+        </div>
+
+        <!-- 資訊面板 -->
+        <div class="w-full max-w-3xl mx-auto mt-80">
+          <div id="info-display" class="p-6 rounded-2xl shadow-xl border-l-8 bg-white border-slate-400 transition-all duration-300 text-slate-700 min-h-[140px] flex flex-col justify-center">
+            <div class="flex items-center gap-3 mb-2">
+              <span id="info-icon" class="text-2xl">⚖️</span>
+              <h3 id="info-title" class="text-2xl font-bold">The Two Sides of the Scale</h3>
+            </div>
+            <p id="info-desc" class="text-lg leading-relaxed text-slate-600">
+              Red blocks on the left represent the major obstacles faced by refugees and asylum seekers, while green blocks on the right symbolize the support offered by different sectors of society.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ==================== 天平插入結束 ==================== -->
+  </div>
+      <!-- ==================== 政府支援 + NGO 幫助部分 ==================== -->
+    <section class="section">
+      <div class="max-w-5xl mx-auto px-6 md:px-8 leading-relaxed">
+      <h2>Government Support and Civil Society Response</h2>
+      
+      <p class="text-lg leading-relaxed mb-8">
+        Government support for asylum seekers is very limited. Through the Social Welfare Department and its partner 
+        International Social Service Hong Kong, the authorities provide basic humanitarian assistance. This typically 
+        includes around HK$1,500 per month for rent, modest HK$1,200 food vouchers, and access to public medical services. 
+        The aid is designed only to prevent outright destitution rather than to facilitate integration.
+      </p>
+
+      <p class="text-lg leading-relaxed mb-8">
+        Yet amid these constraints, a network of local organizations has stepped in to fill the gaps left by official policy. 
+        Christian Action’s Centre for Refugees, located inside Chungking Mansions, operates as the city’s only dedicated 
+        drop-in community centre for asylum seekers and refugees.
+      </p>
+
+      <p class="text-lg leading-relaxed mb-8">
+        Christian Action was first established in 1985 in direct response to the wave of Vietnamese refugees. 
+        While the Vietnamese population did repatriate, many other people continued to flee to Hong Kong for refuge, 
+        which led Christian Action to open its own dedicated Centre for Refugees in 2003. Open six days a week, 
+        it serves more than 750 people each month, offering emergency food and clothing distributions, hot meals, 
+        medical referrals, counselling, language classes and skills training.
+      </p>
+
+      <p class="text-lg leading-relaxed mb-8">
+        Justice Centre Hong Kong, a nonprofit legal aid group, provides free representation and psychosocial support 
+        to hundreds of claimants each year, helping them navigate the complex Mechanism. According to data from the 
+        Justice Centre, between July 2022 and June 2023, the success rate for asylum appeals supported by the 
+        organization’s legal team stood at a remarkably 83 percent.
+      </p>
+
+      <p class="text-lg leading-relaxed mb-8">
+        Other groups, such as Branches of Hope and RUN Hong Kong, focus on practical assistance — from temporary 
+        housing subsidies and medical care to women’s empowerment programmes and community integration activities.
+      </p>
+
+      <p class="text-lg leading-relaxed">
+        These efforts often go beyond immediate survival. Volunteers and staff run cultural awareness tours, 
+        language classes and job-readiness workshops, aiming not only to ease hardship but also to challenge 
+        public stereotypes. For many asylum seekers, such private initiatives represent the closest thing to 
+        a support system in a city that grants them protection from return but little else.
+      </p>
+
+      <p class="text-lg leading-relaxed mt-10">
+        The city’s history shows both the resilience of those who seek safety here and the limits of the systems 
+        that receive them. For some, Hong Kong becomes a second home. For others, it remains a way station marked 
+        by uncertainty and waiting. Still, Dang remains hopeful. “When given a chance,” she said, “we flourish.”
+      </p>
+      </div>
+      <div class="photo-section my-12">
+      <img src="p4.jfif" 
+           alt="A Vietnamese mother gently holding her child." 
+           class="max-w-xl mx-auto rounded-xl shadow-2xl">
+      <p class="text-center text-sm text-gray-400 mt-4">
+        A Vietnamese mother gently holding her child. 
+        Photo: Christian Action
+      </p>
+      </div>
+      <p class="text-center text-gray-400 text-sm mt-16 mb-12">
+        © Copyright belongs to the Department of Journalism, Hong Kong Baptist University.
+      </p>
+    </section>
+    <!-- ==================== 政府與NGO部分結束 ==================== -->
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Leaflet Interactive Map
+    const map = L.map('interactive-map', {
+      zoomControl: true,
+      maxZoom: 12,
+      minZoom: 4
+    }).setView([15.5, 110], 5.8);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Vietnam outline
+    const vietnamOutline = [[8.5,102.5],[8.5,109.5],[10.5,109.5],[11.5,108.8],[14.5,109.2],[17.5,107.5],[20.5,106.5],[23.5,103.5],[23.0,102.0],[8.5,102.5]];
+    L.polygon(vietnamOutline, { color: '#10b981', weight: 3, fillOpacity: 0.09 }).addTo(map);
+
+    // Hong Kong
+    const hkCenter = [22.3964, 114.1095];
+
+    L.circle(hkCenter, { radius: 28000, color: '#ef4444', weight: 4, fillOpacity: 0.18 }).addTo(map);
+
+    // 1. 永遠顯示的純文字標籤（位置稍微往上移，避免被旗幟擋住）
+    L.marker(hkCenter, {
+      icon: L.divIcon({
+        html: `<div style="background:#ef4444;color:white;padding:5px 12px;border-radius:6px;font-weight:700;font-size:14px;white-space:nowrap;">Hong Kong SAR</div>`,
+        iconSize: [135, 38],
+        className: ''   // 清空預設 class，避免多餘樣式
+      }),
+      zIndexOffset: 1000
+    }).addTo(map);
+
+    // Ports
+    const ports = [
+      {name: "Vung Tau", coord: [10.36, 107.07], color: "#f59e0b", desc: "Main departure port<br>Over 60% of boat people 1978–1980"},
+      {name: "Ho Chi Minh City Coast", coord: [10.82, 106.63], color: "#3b82f6", desc: "Major escape point after fall of Saigon"},
+      {name: "Da Nang", coord: [16.07, 108.22], color: "#ec4899", desc: "Important central port in late 1980s"}
+    ];
+
+    ports.forEach(p => {
+      L.marker(p.coord, {
+        icon: L.divIcon({
+          html: `<div style="background:#f59e0b;color:#1e2937;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;">🚢</div>`,
+          iconSize: [26,26]
+        })
+      }).addTo(map).bindPopup(`<strong style="color:${p.color};">${p.name}</strong><br>${p.desc}`);
+    });
+
+    // Routes
+    const routes = [
+      {color:"#f59e0b", weight:6, points:[[10.36,107.07],[11.5,108.0],[14.0,109.8],[16.5,111.5],[19.0,112.8],[21.5,113.8],[22.3964,114.1095]]},
+      {color:"#3b82f6", weight:5, points:[[10.82,106.63],[11.8,107.5],[13.5,109.2],[17.0,111.0],[20.0,112.5],[22.3964,114.1095]]},
+      {color:"#ec4899", weight:5, points:[[16.07,108.22],[17.0,109.0],[18.5,110.5],[20.0,112.0],[21.8,113.5],[22.3964,114.1095]]}
+    ];
+
+    routes.forEach(r => {
+      L.polyline(r.points, { color: r.color, weight: r.weight, opacity: 0.92 }).addTo(map);
+    });
+
+    map.setMaxBounds([[7,100],[25,118]]);
+
+    // Section Animation Observer
+    const sections = document.querySelectorAll('.section');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active');
+        }
+      });
+    }, { threshold: 0.15 });
+
+    sections.forEach(section => observer.observe(section));
+    const hkMap = L.map('hk-camps-map', {
+      zoomControl: true,
+      maxZoom: 15,
+      minZoom: 10
+    }).setView([22.35, 114.15], 11.5);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(hkMap);
+
+    // 四個主要難民營位置
+    const camps = [
+      {
+        name: "Whitehead Camp",
+        coord: [22.435953, 114.243406],
+        desc: "One of the largest closed camps. Many refugees lived here in the 1980s–1990s."
+      },
+      {
+        name: "Peng Chau",
+        coord: [22.2844, 114.0385],
+        desc: "Island camp used for Vietnamese boat people."
+      },
+      {
+        name: "Hei Ling Chau",
+        coord: [22.253981, 114.039881],
+        desc: "Closed camp known for harsh conditions and riots."
+      },
+      {
+        name: "Stanley",
+        coord: [22.218, 114.218],
+        desc: "Stanley Prison area also used for refugee detention."
+      }
+    ];
+
+    camps.forEach(camp => {
+      L.marker(camp.coord, {
+        icon: L.divIcon({
+          className: 'hk-camp-marker',
+          html: `<div style="background:#ef4444;color:white;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;">🏕️</div>`,
+          iconSize: [28, 28]
+        })
+      })
+      .addTo(hkMap)
+      .bindPopup(`
+        <strong style="color:#ef4444;">${camp.name}</strong><br>
+        ${camp.desc}
+      `);
+    });
+
+    // 香港整體範圍
+    L.circle([22.3964, 114.1095], {
+      radius: 45000,
+      color: "#ef4444",
+      weight: 2,
+      opacity: 0.7,
+      fillOpacity: 0.05
+    }).addTo(hkMap);
+
+    // ==================== 天平互動 JavaScript ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      const beam = document.getElementById('balance-beam');
+      const leftPan = document.getElementById('left-pan');
+      const rightPan = document.getElementById('right-pan');
+      const leftTrigger = document.getElementById('left-trigger');
+      const rightTrigger = document.getElementById('right-trigger');
+      const displayBox = document.getElementById('info-display');
+      const displayTitle = document.getElementById('info-title');
+      const displayDesc = document.getElementById('info-desc');
+      const displayIcon = document.getElementById('info-icon');
+
+      const defaultInfo = {
+        title: "The Two Sides of the Scale",
+        desc: "Red blocks on the left represent the major obstacles faced by refugees and asylum seekers, while green blocks on the right symbolize the support offered by different sectors of society.",
+        icon: "⚖️"
+      };
+
+      function setTilt(angle) {
+        beam.style.transform = `rotate(${angle}deg)`;
+        leftPan.style.transform = `rotate(${-angle}deg)`;
+        rightPan.style.transform = `rotate(${-angle}deg)`;
+      }
+
+      function updateInfo(title, desc, side) {
+        displayTitle.textContent = title;
+        displayDesc.textContent = desc;
+        if (side === 'left') {
+          displayBox.className = "p-6 rounded-2xl shadow-xl border-l-8 transition-all duration-300 min-h-[140px] flex flex-col justify-center bg-red-50 border-red-500 text-red-900";
+          displayIcon.textContent = "⚠️";
+        } else if (side === 'right') {
+          displayBox.className = "p-6 rounded-2xl shadow-xl border-l-8 transition-all duration-300 min-h-[140px] flex flex-col justify-center bg-emerald-50 border-emerald-500 text-emerald-900";
+          displayIcon.textContent = "🤝";
+        } else {
+          displayBox.className = "p-6 rounded-2xl shadow-xl border-l-8 bg-white border-slate-400 transition-all duration-300 text-slate-700 min-h-[140px] flex flex-col justify-center";
+          displayIcon.textContent = defaultInfo.icon;
+        }
+      }
+
+      leftTrigger.addEventListener('mouseenter', () => {
+        setTilt(-12);
+        updateInfo("Obstacles and Challenges", "These red elements represent the severe challenges faced by refugees in Hong Kong — from the early boat people to modern asylum seekers — in terms of daily life, legal issues, and psychological difficulties.", "left");
+      });
+      leftTrigger.addEventListener('mouseleave', () => {
+        setTilt(0);
+        updateInfo(defaultInfo.title, defaultInfo.desc, "neutral");
+      });
+
+      rightTrigger.addEventListener('mouseenter', () => {
+        setTilt(12);
+        updateInfo("Support and Efforts", "These green elements illustrate the efforts made by the government, NGOs, and the community in education, welfare, and institutional support to help refugees integrate into Hong Kong society.", "right");
+      });
+      rightTrigger.addEventListener('mouseleave', () => {
+        setTilt(0);
+        updateInfo(defaultInfo.title, defaultInfo.desc, "neutral");
+      });
+
+      const items = document.querySelectorAll('.weight-item');
+      items.forEach(item => {
+        item.addEventListener('mouseenter', (e) => {
+          e.stopPropagation();
+          const side = item.dataset.side;
+          const title = item.dataset.title;
+          const desc = item.dataset.desc;
+          setTilt(side === 'left' ? -12 : 12);
+          updateInfo(title, desc, side);
+        });
+        item.addEventListener('mouseleave', (e) => {
+          e.stopPropagation();
+          const side = item.dataset.side;
+          if (side === 'left') {
+            updateInfo("Obstacles and Challenges", "These red elements represent the severe challenges faced by refugees in Hong Kong — from the early boat people to modern asylum seekers — in terms of daily life, legal issues, and psychological difficulties.", "left");
+          } else {
+            updateInfo("Support and Efforts", "These green elements illustrate the efforts made by the government, NGOs, and the community in education, welfare, and institutional support to help refugees integrate into Hong Kong society.", "right");
+          }
+        });
+      });
+    });
+    
+  </script>
+</body>
+</html>
